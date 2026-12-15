@@ -16,7 +16,7 @@ import {
 } from "@shopify/polaris";
 import PageLoading from "@/components/shared/PageLoading";
 import { apiFetch } from "@/lib/client/api";
-import { PLANS, type PlanKey } from "@/lib/shopify/billing";
+import { PLANS, type PlanKey } from "@/lib/shopify/plans";
 
 type BillingResponse = {
   subscription: {

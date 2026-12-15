@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { requireShopSession } from "@/lib/api/auth-helpers";
-import { PLANS } from "@/lib/shopify/billing";
+import { PLANS } from "@/lib/shopify/plans";
 
 export async function GET(req: NextRequest) {
   const auth = await requireShopSession(req);
