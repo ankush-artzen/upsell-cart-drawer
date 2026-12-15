@@ -1,0 +1,64 @@
+.counter {
+  color: #8c9196;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.slot {
+  min-height: 4.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.slotFilled {
+  padding: 1rem 1.25rem;
+}
+
+.divider {
+  height: 1px;
+  background: #e3e3e3;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.9rem 1.25rem;
+  border: 0;
+  border-bottom: 1px solid #e3e3e3;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:last-child {
+  border-bottom: 0;
+}
+
+.option:hover,
+.option:focus-visible {
+  background: #f6f6f7;
+}
+
+.optionTitle {
+  display: block;
+  font-weight: 650;
+}
+
+.optionDetail {
+  display: block;
+  margin-top: 0.15rem;
+  color: #616161;
+  font-size: 0.875rem;
+}

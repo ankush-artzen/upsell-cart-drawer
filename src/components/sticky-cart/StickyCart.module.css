@@ -1,0 +1,245 @@
+.iconGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.iconCard {
+  border: 1px solid #c9cccf;
+  border-radius: 12px;
+  background: #fff;
+  padding: 14px 8px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #202223;
+  font: inherit;
+  font-size: 13px;
+}
+
+.iconCardActive {
+  border-color: #f22424;
+  box-shadow: 0 0 0 1px #f22424;
+}
+
+.iconSwatch {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+}
+
+.optionalGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.optionalCard {
+  border: 1px solid #c9cccf;
+  border-radius: 10px;
+  background: #fff;
+  min-height: 72px;
+  padding: 10px 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #202223;
+  font: inherit;
+  font-size: 12px;
+}
+
+.optionalCardActive {
+  border-color: #f22424;
+  box-shadow: 0 0 0 1px #f22424;
+  background: #fff5f5;
+}
+
+.colorGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+  gap: 16px;
+  align-items: start;
+}
+
+.designScroll {
+  max-height: calc(100vh - 340px);
+  min-height: 280px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 10px;
+  scrollbar-gutter: stable;
+}
+
+.designScroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.designScroll::-webkit-scrollbar-thumb {
+  background: #c9cccf;
+  border-radius: 999px;
+}
+
+.previewWrap {
+  position: sticky;
+  top: 12px;
+}
+
+.stage {
+  position: relative;
+  height: calc(100vh - 340px);
+  min-height: 280px;
+  max-height: 560px;
+  border-radius: 12px;
+  background:
+    linear-gradient(#fff, #fff) 16px 16px / calc(100% - 32px) 44px no-repeat,
+    #eef1f5;
+  border: 1px solid #dfe3e8;
+  overflow: hidden;
+}
+
+.stageLabel {
+  position: absolute;
+  top: 28px;
+  left: 32px;
+  color: #6d7175;
+  font-size: 13px;
+}
+
+.disabledNote {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #6d7175;
+  padding: 24px;
+  text-align: center;
+}
+
+.cssField {
+  position: relative;
+}
+
+.cssInput {
+  width: 100%;
+  min-height: 140px;
+  resize: vertical;
+  border: 1px solid #8c9196;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #202223;
+  background: #fff;
+}
+
+.cssInput:focus {
+  outline: 2px solid #005bd3;
+  outline-offset: 1px;
+  border-color: #005bd3;
+}
+
+.suggestions {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  max-height: 220px;
+  overflow: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #c9cccf;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.suggestion {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.suggestion code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.suggestion span {
+  color: #6d7175;
+  font-size: 12px;
+}
+
+.suggestionActive,
+.suggestion:hover {
+  background: #f1f2f4;
+}
+
+.guide {
+  background: #f6f6f7;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #202223;
+}
+
+.guide code,
+.guide pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.guide pre {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .designScroll,
+  .stage {
+    max-height: 70vh;
+    height: auto;
+  }
+
+  .stage {
+    height: 360px;
+  }
+}
+
+@media (max-width: 720px) {
+  .colorGrid,
+  .iconGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .optionalGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

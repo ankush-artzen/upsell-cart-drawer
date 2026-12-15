@@ -1,0 +1,86 @@
+{%- comment -%}
+  Upsell product cards. Products passed as product_1 / product_2 / product_3.
+{%- endcomment -%}
+{%- liquid
+  assign heading = heading | default: 'You may also like'
+  assign has_upsell = false
+  if product_1 != blank or product_2 != blank or product_3 != blank
+    assign has_upsell = true
+  endif
+-%}
+
+{%- if has_upsell -%}
+  <div class="upcart-upsell" data-upcart-upsell>
+    <h3 class="upcart-upsell__heading">{{ heading | escape }}</h3>
+    <div class="upcart-upsell__list" data-upcart-upsell-list>
+      {%- for i in (1..3) -%}
+        {%- liquid
+          case i
+            when 1
+              assign upsell_product = product_1
+            when 2
+              assign upsell_product = product_2
+            when 3
+              assign upsell_product = product_3
+          endcase
+        -%}
+        {%- if upsell_product != blank -%}
+          {%- assign variant = upsell_product.selected_or_first_available_variant -%}
+          <article
+            class="upcart-upsell__card"
+            data-upcart-upsell-card
+            data-product-id="{{ upsell_product.id }}"
+            data-variant-id="{{ variant.id }}"
+            data-available="{{ variant.available }}"
+          >
+            <a
+              class="upcart-upsell__media"
+              href="{{ upsell_product.url }}"
+              tabindex="-1"
+              aria-hidden="true"
+            >
+              {%- if upsell_product.featured_image -%}
+                <img
+                  class="upcart-upsell__image"
+                  src="{{ upsell_product.featured_image | image_url: width: 160 }}"
+                  alt="{{ upsell_product.featured_image.alt | default: upsell_product.title | escape }}"
+                  width="80"
+                  height="80"
+                  loading="lazy"
+                >
+              {%- else -%}
+                <span class="upcart-upsell__image upcart-upsell__image--placeholder"></span>
+              {%- endif -%}
+            </a>
+            <div class="upcart-upsell__body">
+              <a class="upcart-upsell__title" href="{{ upsell_product.url }}">
+                {{ upsell_product.title | escape }}
+              </a>
+              <p class="upcart-upsell__price">
+                {%- if variant.compare_at_price > variant.price -%}
+                  <span class="upcart-upsell__price-sale">{{ variant.price | money }}</span>
+                  <s class="upcart-upsell__price-compare">{{ variant.compare_at_price | money }}</s>
+                {%- else -%}
+                  {{ variant.price | money }}
+                {%- endif -%}
+              </p>
+              <button
+                type="button"
+                class="upcart-upsell__add"
+                data-upcart-upsell-add
+                data-variant-id="{{ variant.id }}"
+                {% unless variant.available %}disabled{% endunless %}
+              >
+                {%- if variant.available -%}
+                  Add
+                {%- else -%}
+                  Sold out
+                {%- endif -%}
+              </button>
+            </div>
+          </article>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+  </div>
+{%- endif -%}

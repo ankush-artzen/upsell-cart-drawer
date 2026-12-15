@@ -1,0 +1,41 @@
+client_id = "e3ebbadfe47a7490e17964ffdce90e39"
+name = "cart-upsell"
+application_url = "https://alto-renaissance-explanation-industry.trycloudflare.com"
+embedded = true
+handle = "cart-upsell-001"
+
+[build]
+automatically_update_urls_on_dev = true
+dev_store_url = "ankush-work.myshopify.com"
+include_config_on_deploy = true
+
+[webhooks]
+api_version = "2025-04"
+
+  [[webhooks.subscriptions]]
+  uri = "/api/webhooks"
+  compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+  topics = ["app/uninstalled", "app/scopes_update"]
+
+[access.admin]
+direct_api_mode = "offline"
+embedded_app_direct_api_access = true
+
+[access_scopes]
+scopes = "read_products,write_products,read_discounts,write_discounts,read_orders,read_themes,write_themes,read_analytics,write_app_proxy"
+use_legacy_install_flow = false
+
+[auth]
+redirect_urls = [
+  "https://alto-renaissance-explanation-industry.trycloudflare.com/auth/callback",
+  "https://alto-renaissance-explanation-industry.trycloudflare.com/auth/shopify/callback",
+  "https://alto-renaissance-explanation-industry.trycloudflare.com/api/auth/callback"
+]
+
+[app_proxy]
+url = "/api/public"
+subpath = "upcart"
+prefix = "apps"
+
+[pos]
+embedded = false

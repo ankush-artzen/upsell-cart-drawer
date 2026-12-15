@@ -1,0 +1,226 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id                  String    @id @map("_id")
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              String?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean?  @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+  apiKey              String?
+
+  @@index([shop])
+}
+
+model Shop {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  shopDomain      String    @unique
+  name            String?
+  email           String?
+  currencyCode    String?   @default("USD")
+  timezone        String?
+  planName        String?
+  isActive        Boolean   @default(true)
+  appEnabled      Boolean   @default(false)
+  installedAt     DateTime  @default(now())
+  uninstalledAt   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  cartSettings    CartSettings?
+  upsellCampaigns UpsellCampaign[]
+  rewardCampaigns RewardCampaign[]
+  freeGiftCampaigns FreeGiftCampaign[]
+  productAddons   ProductAddon[]
+  announcements   Announcement[]
+  analyticsEvents AnalyticsEvent[]
+  billing         BillingSubscription?
+  discountRules   DiscountRule[]
+  discountSettings DiscountSettings?
+}
+
+model CartSettings {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  shopId    String   @unique @db.ObjectId
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  settings  Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model UpsellCampaign {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  shopId      String    @db.ObjectId
+  shop        Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name        String
+  type        String
+  status      String    @default("draft")
+  priority    Int       @default(0)
+  config      Json
+  impressions Int       @default(0)
+  conversions Int       @default(0)
+  revenue     Float     @default(0)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([shopId, status])
+}
+
+model RewardCampaign {
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  shopId            String    @db.ObjectId
+  shop              Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name              String
+  type              String
+  status            String    @default("draft")
+  thresholdCents    Int?
+  discountValue     Float?
+  discountCode      String?
+  shopifyDiscountId String?
+  config            Json?
+  redemptions       Int       @default(0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([shopId, status])
+}
+
+model FreeGiftCampaign {
+  id                    String    @id @default(auto()) @map("_id") @db.ObjectId
+  shopId                String    @db.ObjectId
+  shop                  Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name                  String
+  status                String    @default("draft")
+  priority              Int       @default(0)
+  giftProductId         String
+  giftVariantId         String
+  minCartAmountCents    Int       @default(0)
+  requiredProductIds    Json
+  requiredCollectionIds Json
+  maxGiftQuantity       Int       @default(1)
+  autoAdd               Boolean   @default(true)
+  autoRemove            Boolean   @default(true)
+  shopifyDiscountId     String?
+  startsAt              DateTime?
+  endsAt                DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([shopId, status])
+}
+
+model ProductAddon {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  shopId      String   @db.ObjectId
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name        String
+  type        String
+  status      String   @default("draft")
+  productId   String
+  variantId   String
+  title       String
+  description String   @default("")
+  imageUrl    String?
+  position    String   @default("below_items")
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([shopId, status])
+}
+
+model Announcement {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  shopId           String    @db.ObjectId
+  shop             Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  title            String
+  message          String
+  backgroundColor  String
+  textColor        String
+  fontSize         Int       @default(13)
+  icon             String    @default("")
+  countdownEnabled Boolean   @default(false)
+  countdownEndAt   DateTime?
+  startsAt         DateTime?
+  endsAt           DateTime?
+  position         String    @default("top")
+  status           String    @default("draft")
+  sortOrder        Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([shopId, status])
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  shopId    String   @db.ObjectId
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  type      String
+  payload   Json?
+  revenue   Float?   @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([shopId, type, createdAt])
+}
+
+model DiscountRule {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  shopId            String   @db.ObjectId
+  shop              Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  title             String
+  code              String
+  description       String   @default("")
+  status            String   @default("draft")
+  triggers          Json
+  reward            Json
+  shopifyDiscountId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([shopId, code])
+  @@index([shopId, status])
+}
+
+model DiscountSettings {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  shopId            String   @unique @db.ObjectId
+  shop              Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  productDiscounts  Boolean  @default(false)
+  orderDiscounts    Boolean  @default(false)
+  shippingDiscounts Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model BillingSubscription {
+  id                    String    @id @default(auto()) @map("_id") @db.ObjectId
+  shopId                String    @unique @db.ObjectId
+  shop                  Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  plan                  String    @default("free")
+  status                String    @default("active")
+  shopifySubscriptionId String?
+  trialEndsAt           DateTime?
+  currentPeriodEnd      DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+}

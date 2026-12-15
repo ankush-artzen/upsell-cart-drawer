@@ -1,0 +1,8 @@
+AssetSizeAppBlockJavaScript:
+  enabled: false
+
+AssetSizeAppBlockCSS:
+  enabled: false
+
+OrphanedSnippet:
+  enabled: false

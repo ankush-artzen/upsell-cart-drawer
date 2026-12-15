@@ -1,0 +1,75 @@
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cardPreview {
+  border: 1px solid var(--p-color-border, #e3e3e3);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f6f6f7;
+  height: 220px;
+  position: relative;
+}
+
+.cardPreviewInner {
+  transform: scale(0.42);
+  transform-origin: top center;
+  width: 100%;
+  pointer-events: none;
+  position: absolute;
+  top: 8px;
+  left: 0;
+  right: 0;
+}
+
+.swatches {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  flex-shrink: 0;
+}
+
+.selectedRing {
+  outline: 2px solid var(--p-color-border-focus, #005bd3);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.previewModalBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.previewStage {
+  background: #f1f2f4;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  min-height: 420px;
+  overflow: auto;
+}
+
+.previewStageMobile {
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.applyList {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.applyList li {
+  margin-bottom: 4px;
+}

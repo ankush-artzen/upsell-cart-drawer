@@ -1,0 +1,21 @@
+{%- comment -%}
+  Free shipping progress bar. Values are hydrated/updated by upcart-drawer.js.
+{%- endcomment -%}
+<div
+  class="upcart-shipping"
+  data-upcart-shipping
+  data-threshold="{{ threshold | default: 5000 }}"
+  hidden
+>
+  <p class="upcart-shipping__message" data-upcart-shipping-message></p>
+  <div
+    class="upcart-shipping__track"
+    role="progressbar"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="0"
+    data-upcart-shipping-track
+  >
+    <div class="upcart-shipping__fill" data-upcart-shipping-fill style="width: 0%"></div>
+  </div>
+</div>

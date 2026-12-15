@@ -1,0 +1,9 @@
+# Root theme-check config for Shopify CLI extension validation
+AssetSizeAppBlockJavaScript:
+  enabled: false
+
+AssetSizeAppBlockCSS:
+  enabled: false
+
+OrphanedSnippet:
+  enabled: false

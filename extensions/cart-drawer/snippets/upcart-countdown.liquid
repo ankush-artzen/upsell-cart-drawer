@@ -1,0 +1,38 @@
+{%- comment -%}
+  Countdown timer. Driven by data-end ISO datetime; JS updates values.
+{%- endcomment -%}
+{%- if enabled and end_datetime != blank -%}
+  <div
+    class="upcart-countdown"
+    data-upcart-countdown
+    data-end="{{ end_datetime | escape }}"
+  >
+    {%- if label != blank -%}
+      <p class="upcart-countdown__label">{{ label | escape }}</p>
+    {%- endif -%}
+    <div class="upcart-countdown__blocks" aria-live="polite">
+      <div class="upcart-countdown__block">
+        <span class="upcart-countdown__value" data-upcart-countdown-days>00</span>
+        <span class="upcart-countdown__unit">Days</span>
+      </div>
+      <span class="upcart-countdown__sep" aria-hidden="true">:</span>
+      <div class="upcart-countdown__block">
+        <span class="upcart-countdown__value" data-upcart-countdown-hours>00</span>
+        <span class="upcart-countdown__unit">Hrs</span>
+      </div>
+      <span class="upcart-countdown__sep" aria-hidden="true">:</span>
+      <div class="upcart-countdown__block">
+        <span class="upcart-countdown__value" data-upcart-countdown-minutes>00</span>
+        <span class="upcart-countdown__unit">Min</span>
+      </div>
+      <span class="upcart-countdown__sep" aria-hidden="true">:</span>
+      <div class="upcart-countdown__block">
+        <span class="upcart-countdown__value" data-upcart-countdown-seconds>00</span>
+        <span class="upcart-countdown__unit">Sec</span>
+      </div>
+    </div>
+    <p class="upcart-countdown__expired" data-upcart-countdown-expired hidden>
+      Offer expired
+    </p>
+  </div>
+{%- endif -%}

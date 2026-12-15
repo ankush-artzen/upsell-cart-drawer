@@ -1,0 +1,54 @@
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #e3e3e3;
+  border-radius: 12px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.groupLabel {
+  margin: 8px 8px 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #6d7175;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  color: #202223;
+  cursor: pointer;
+}
+
+.item:hover {
+  background: #f6f6f7;
+}
+
+.active {
+  background: #f1f2f3;
+  font-weight: 600;
+}
+
+.state {
+  font-size: 11px;
+  font-weight: 550;
+  color: #6d7175;
+}

@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# shopify cli
+.shopify/
+
 # production
 /build
 

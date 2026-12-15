@@ -1,0 +1,8 @@
+{%- comment -%}
+  Optional announcement strip rendered at the top of the cart drawer.
+{%- endcomment -%}
+{%- if text != blank -%}
+  <div class="upcart-announcement" data-upcart-announcement role="status">
+    <p class="upcart-announcement__text">{{ text | escape }}</p>
+  </div>
+{%- endif -%}
