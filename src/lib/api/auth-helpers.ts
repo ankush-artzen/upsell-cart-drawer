@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { unauthorizedResponse, verifyRequest } from "@/lib/shopify/verify";
 import { ensureShopRecord } from "@/lib/shopify/admin";
+import { collapseShopDomain } from "@/lib/shopify/shop-record";
 import prisma from "@/lib/db/prisma";
 
 export async function requireShopSession(req: NextRequest) {
@@ -15,8 +16,11 @@ export async function requireShopSession(req: NextRequest) {
 }
 
 export async function getShopByDomain(shopDomain: string) {
+  const canonical = await collapseShopDomain(shopDomain);
+  if (!canonical) return null;
+
   return prisma.shop.findUnique({
-    where: { shopDomain },
+    where: { id: canonical.id },
     include: {
       cartSettings: true,
       upsellCampaigns: {

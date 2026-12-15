@@ -1,20 +1,29 @@
 import { NextRequest } from "next/server";
 import { getShopByDomain } from "@/lib/api/auth-helpers";
+import { jsonNoStore } from "@/lib/api/http";
 import { normalizeCartSettings } from "@/lib/cart/normalize";
+import {
+  normalizeShopDomain,
+  shopDomainFromSearchParams,
+} from "@/lib/shopify/shop-record";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 /**
  * Public storefront config endpoint.
  * Exposed via Shopify App Proxy: /apps/upcart/config
+ * The response is always for the requested shop only.
  */
 export async function GET(req: NextRequest) {
-  const shop = req.nextUrl.searchParams.get("shop");
+  const shop = shopDomainFromSearchParams(req.nextUrl.searchParams);
   if (!shop) {
-    return Response.json({ error: "Missing shop" }, { status: 400 });
+    return jsonNoStore({ error: "Missing shop" }, 400);
   }
 
   const record = await getShopByDomain(shop);
-  if (!record || !record.isActive) {
-    return Response.json({ enabled: false });
+  if (!record || !record.isActive || normalizeShopDomain(record.shopDomain) !== shop) {
+    return jsonNoStore({ enabled: false, shop });
   }
 
   const settings = normalizeCartSettings(record.cartSettings?.settings);
@@ -139,7 +148,8 @@ export async function GET(req: NextRequest) {
     design: settings.design,
   };
 
-  return Response.json({
+  return jsonNoStore({
+    shop: record.shopDomain,
     enabled: Boolean(record.appEnabled && settings.enabled),
     settings,
     modules: settings.modules,

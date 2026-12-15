@@ -1,9 +1,13 @@
 import { NextRequest } from "next/server";
 import { requireShopSession } from "@/lib/api/auth-helpers";
 import prisma from "@/lib/db/prisma";
+import { jsonNoStore } from "@/lib/api/http";
 import { cartSettingsSchema } from "@/lib/validations/cart-settings";
 import { normalizeCartSettings } from "@/lib/cart/normalize";
 import { sanitizeHtml } from "@/lib/sanitize";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
   const auth = await requireShopSession(req);
@@ -13,7 +17,7 @@ export async function GET(req: NextRequest) {
     auth.shopRecord!.cartSettings?.settings,
   );
 
-  return Response.json({
+  return jsonNoStore({
     settings,
     appEnabled: auth.shopRecord!.appEnabled,
     shop: {
@@ -60,8 +64,11 @@ export async function PUT(req: NextRequest) {
     },
   });
 
-  return Response.json({
+  return jsonNoStore({
     settings: normalizeCartSettings(cartSettings.settings),
     appEnabled,
+    shop: {
+      domain: auth.shopRecord!.shopDomain,
+    },
   });
 }

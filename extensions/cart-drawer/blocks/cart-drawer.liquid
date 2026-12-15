@@ -52,7 +52,7 @@
       shopDomain: {{ shop.domain | json }},
       currency: {{ currency | json }},
       moneyFormat: {{ money_format | json }},
-      configUrl: {{ '/apps/upcart/config' | json }},
+      configUrl: {{ '/apps/upcart/config?shop=' | append: shop.permanent_domain | json }},
       routes: {
         cart: {{ routes.cart_url | json }},
         cartAdd: {{ '/cart/add.js' | json }},
@@ -109,7 +109,7 @@
     id="UpCartDrawer"
     class="upcart-drawer upcart-drawer--{{ position }} upcart-width-mobile-full"
     data-shop="{{ shop.permanent_domain | escape }}"
-    data-config-url="/apps/upcart/config"
+    data-config-url="/apps/upcart/config?shop={{ shop.permanent_domain | url_encode }}"
     data-position="{{ position }}"
     role="dialog"
     aria-modal="true"

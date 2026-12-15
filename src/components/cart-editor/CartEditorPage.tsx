@@ -59,8 +59,10 @@ export default function CartEditorPage() {
   const [discountOffers, setDiscountOffers] = useState<PreviewDiscountOffer[]>(
     [],
   );
+  const [storeDomain, setStoreDomain] = useState<string | null>(null);
   const shop = useShopDomain();
-  const openThemeEditor = useThemeEditorUrl(shop);
+  const activeShop = storeDomain || shop;
+  const openThemeEditor = useThemeEditorUrl(activeShop);
   const dirty = useUnsavedChanges(
     { settings, appEnabled },
     { settings: saved, appEnabled },
@@ -74,6 +76,7 @@ export default function CartEditorPage() {
         apiFetch<{
           settings: CartSettingsData;
           appEnabled: boolean;
+          shop?: { domain?: string };
         }>("/api/cart-settings"),
         apiFetch<{
           rules: Array<{
@@ -105,6 +108,7 @@ export default function CartEditorPage() {
       setSettings(normalized);
       setSaved(normalized);
       setAppEnabled(Boolean(data.appEnabled));
+      setStoreDomain(data.shop?.domain || null);
       setAppliedTemplateId(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load settings");
@@ -253,7 +257,11 @@ export default function CartEditorPage() {
   return (
     <Page
       title="Cart editor"
-      subtitle="Create a cart from scratch or apply a template, then save and publish."
+      subtitle={
+        activeShop
+          ? `Saved only for ${activeShop}.`
+          : "Create a cart from scratch or apply a template, then save and publish."
+      }
       primaryAction={{
         content: "Save",
         onAction: save,
@@ -269,7 +277,7 @@ export default function CartEditorPage() {
         {
           content: "Preview storefront",
           onAction: () => {
-            if (shop) window.open(`https://${shop}`, "_blank");
+            if (activeShop) window.open(`https://${activeShop}`, "_blank");
           },
         },
         { content: "Reset", onAction: () => setResetOpen(true) },

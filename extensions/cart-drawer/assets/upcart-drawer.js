@@ -1062,16 +1062,29 @@
     }
 
     async _maybeFetchRemoteConfig() {
-      const url = this.getAttribute('data-config-url') || this.config.configUrl;
-      if (!url) return;
+      const shop =
+        this.getAttribute('data-shop') ||
+        this.config.shop ||
+        (window.Shopify && window.Shopify.shop) ||
+        '';
+      const base = this.getAttribute('data-config-url') || this.config.configUrl;
+      if (!base || !shop) return;
+      const url = configUrlForShop(base, shop);
       try {
         const response = await fetch(url, {
           headers: { Accept: 'application/json' },
           credentials: 'same-origin',
+          cache: 'no-store',
         });
         if (!response.ok) return;
         const remote = await response.json();
         if (!remote || typeof remote !== 'object') return;
+        if (
+          remote.shop &&
+          String(remote.shop).toLowerCase() !== String(shop).toLowerCase()
+        ) {
+          return;
+        }
 
         const normalized = normalizeAdminRemoteConfig(remote);
         this.config = deepMerge(this.config, normalized);
@@ -2314,14 +2327,30 @@
     }
 
     _track(type, payload) {
-      const shop = this.config.shop || window.Shopify?.shop;
+      const shop =
+        this.getAttribute('data-shop') || this.config.shop || window.Shopify?.shop;
       if (!shop) return;
       fetch(`/apps/upcart/analytics?shop=${encodeURIComponent(shop)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         credentials: 'same-origin',
+        cache: 'no-store',
         body: JSON.stringify({ type, payload }),
       }).catch(() => {});
+    }
+  }
+
+  function configUrlForShop(base, shop) {
+    try {
+      const parsed = new URL(base, window.location.origin);
+      const current = parsed.searchParams.get('shop');
+      if (!current) parsed.searchParams.set('shop', shop);
+      if (/^https?:/i.test(base)) return parsed.toString();
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    } catch (_) {
+      if (base.indexOf('shop=') !== -1) return base;
+      const join = base.indexOf('?') === -1 ? '?' : '&';
+      return `${base}${join}shop=${encodeURIComponent(shop)}`;
     }
   }
 

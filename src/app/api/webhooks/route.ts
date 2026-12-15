@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import shopify from "@/lib/shopify/initialize-context";
 import prisma from "@/lib/db/prisma";
 import { cleanUpShopSessions } from "@/lib/db/session-storage";
+import { normalizeShopDomain } from "@/lib/shopify/shop-record";
 
 export const runtime = "nodejs";
 
@@ -22,11 +23,12 @@ export async function POST(req: NextRequest) {
     }
 
     const topic = validation.topic || "";
-    const shop = validation.domain || "";
+    const shop = normalizeShopDomain(validation.domain || "");
 
     switch (topic) {
       case "APP_UNINSTALLED":
       case "app/uninstalled": {
+        if (!shop) break;
         await cleanUpShopSessions(shop);
         await prisma.shop.updateMany({
           where: { shopDomain: shop },

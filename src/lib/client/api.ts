@@ -1,5 +1,7 @@
 "use client";
 
+import { noteShop, shopFromSessionToken } from "@/lib/client/shop";
+
 declare global {
   interface Window {
     shopify?: {
@@ -39,6 +41,14 @@ export async function apiFetch<T>(
   attempt = 0,
 ): Promise<T> {
   const token = await getToken();
+  const shop = shopFromSessionToken(token);
+  if (!noteShop(shop)) {
+    window.dispatchEvent(
+      new CustomEvent("upcart:shop-change", { detail: shop }),
+    );
+    throw new Error("Store changed. Loading this store's settings.");
+  }
+
   const headers = new Headers(init.headers || {});
   headers.set("Authorization", `Bearer ${token}`);
   if (init.body && !headers.has("Content-Type")) {
@@ -48,6 +58,7 @@ export async function apiFetch<T>(
   const response = await fetch(path, {
     ...init,
     headers,
+    cache: "no-store",
   });
 
   if (

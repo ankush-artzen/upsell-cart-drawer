@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import prisma from "@/lib/db/prisma";
+import { collapseShopDomain, normalizeShopDomain } from "@/lib/shopify/shop-record";
 
 /**
  * Return URL after Shopify subscription confirmation.
@@ -14,10 +15,7 @@ export async function GET(req: NextRequest) {
     return Response.redirect(new URL("/", req.url));
   }
 
-  const shopRecord = await prisma.shop.findUnique({
-    where: { shopDomain: shop },
-    include: { billing: true },
-  });
+  const shopRecord = await collapseShopDomain(normalizeShopDomain(shop));
 
   if (shopRecord?.billing && chargeId) {
     await prisma.billingSubscription.update({

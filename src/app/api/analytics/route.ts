@@ -3,6 +3,7 @@ import { requireShopSession } from "@/lib/api/auth-helpers";
 import { getDashboardMetrics } from "@/lib/analytics/dashboard";
 import prisma from "@/lib/db/prisma";
 import { analyticsEventSchema } from "@/lib/validations/cart-settings";
+import { collapseShopDomain, normalizeShopDomain } from "@/lib/shopify/shop-record";
 
 export async function GET(req: NextRequest) {
   const auth = await requireShopSession(req);
@@ -42,9 +43,7 @@ export async function POST(req: NextRequest) {
     return Response.json({ ok: true });
   }
 
-  const shop = await prisma.shop.findUnique({
-    where: { shopDomain },
-  });
+  const shop = await collapseShopDomain(normalizeShopDomain(shopDomain));
   if (!shop) {
     return Response.json({ error: "Shop not found" }, { status: 404 });
   }
