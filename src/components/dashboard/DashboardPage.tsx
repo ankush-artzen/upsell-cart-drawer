@@ -45,6 +45,7 @@ type Metrics = {
     themeEmbedded: boolean;
     hasUpsell: boolean;
     hasReward: boolean;
+    storefrontPreviewed: boolean;
     billingReady: boolean;
   };
 };
@@ -104,11 +105,14 @@ export default function DashboardPage() {
           url: "/rewards",
         },
         {
-          done: Boolean(metrics?.shopDomain),
+          done: checklist.storefrontPreviewed,
           label: "Preview storefront cart",
           action: () => {
             const domain = metrics?.shopDomain || shop;
             if (domain) window.open(`https://${domain}`, "_blank");
+            void apiFetch("/api/onboarding/preview", { method: "POST" })
+              .then(() => load())
+              .catch(() => undefined);
           },
         },
       ]
@@ -234,6 +238,11 @@ export default function DashboardPage() {
                   {doneCount}/{checklistItems.length}
                 </Text>
               </InlineStack>
+              {metrics?.shopDomain ? (
+                <Text as="p" tone="subdued">
+                  Setup progress for {metrics.shopDomain}
+                </Text>
+              ) : null}
               <ProgressBar
                 progress={
                   checklistItems.length

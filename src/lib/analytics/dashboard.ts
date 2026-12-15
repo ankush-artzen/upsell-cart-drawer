@@ -98,6 +98,12 @@ export async function getDashboardMetrics(
     | { enabled?: boolean; publishedAt?: string | null }
     | null
     | undefined;
+  const cartRecord = shop?.cartSettings;
+  const designSaved = Boolean(
+    settings?.publishedAt ||
+      (cartRecord &&
+        cartRecord.updatedAt.getTime() - cartRecord.createdAt.getTime() > 5000),
+  );
 
   // Build daily revenue series
   const seriesMap = new Map<string, number>();
@@ -148,9 +154,10 @@ export async function getDashboardMetrics(
     })),
     checklist: {
       appEnabled: Boolean(shop?.appEnabled),
-      themeEmbedded: Boolean(settings?.enabled),
+      themeEmbedded: designSaved,
       hasUpsell: activeUpsells > 0,
       hasReward: activeRewards > 0,
+      storefrontPreviewed: Boolean(shop?.storefrontPreviewedAt),
       billingReady: Boolean(shop?.billing),
     },
     range: { from: from.toISOString(), to: to.toISOString() },
