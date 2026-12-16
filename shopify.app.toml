@@ -1,12 +1,13 @@
-client_id = "f9a8874d20e1ddc508c3ee10c80ac2de"
-name = "cart-upsell"
-application_url = "https://upsell-cart-drawer.vercel.app"
+client_id = "e3ebbadfe47a7490e17964ffdce90e39"
+name = "Upcart Cart Drawer"
+application_url = "https://alto-renaissance-explanation-industry.trycloudflare.com"
 embedded = true
-handle = "cart-upsell-drawer-001"
+handle = "cart-upsell-001"
 
 [build]
 automatically_update_urls_on_dev = true
 dev_store_url = "ankush-work.myshopify.com"
+include_config_on_deploy = true
 
 [webhooks]
 api_version = "2025-04"
@@ -26,9 +27,9 @@ use_legacy_install_flow = false
 
 [auth]
 redirect_urls = [
-  "https://upsell-cart-drawer.vercel.app/auth/callback",
-  "https://upsell-cart-drawer.vercel.app/auth/shopify/callback",
-  "https://upsell-cart-drawer.vercel.app/api/auth/callback"
+  "https://alto-renaissance-explanation-industry.trycloudflare.com/auth/callback",
+  "https://alto-renaissance-explanation-industry.trycloudflare.com/auth/shopify/callback",
+  "https://alto-renaissance-explanation-industry.trycloudflare.com/api/auth/callback"
 ]
 
 [app_proxy]

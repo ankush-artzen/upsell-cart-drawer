@@ -177,8 +177,17 @@
       this.itemsEl?.addEventListener('click', (event) => this._onItemsClick(event));
       this.itemsEl?.addEventListener('change', (event) => this._onItemsChange(event));
 
-      this.querySelectorAll('[data-upcart-upsell-add]').forEach((btn) => {
-        btn.addEventListener('click', (event) => this._onUpsellAdd(event));
+      this.addEventListener('click', (event) => {
+        const upsellButton = event.target.closest('[data-upcart-upsell-add]');
+        if (upsellButton && this.contains(upsellButton)) {
+          event.preventDefault();
+          this._onUpsellAdd(upsellButton);
+          return;
+        }
+        const checkout = event.target.closest(
+          '[data-upcart-checkout], .upcart-express__btn'
+        );
+        if (checkout && this.contains(checkout)) this._trackCheckout();
       });
 
       this._bindCartIcons();
@@ -228,6 +237,9 @@
         focusTarget?.focus({ preventScroll: true });
       });
 
+      this._checkoutTracked = false;
+      this._seenImpressions = new Set();
+      this._track('cart_open', { itemCount: this.cart?.item_count || 0 });
       this.refresh().catch(() => {});
       this.dispatchEvent(new CustomEvent('upcart:open', { bubbles: true }));
     }
@@ -420,11 +432,13 @@
       }
 
       this._renderShipping(cart);
+      this._mountCampaignUpsells(cart);
       this._filterUpsells(cart);
       this._updateStickyBadge(cart);
       this._syncCommerce(cart);
       this._applyModuleVisibility();
       this._applyUpsellChrome();
+      this._trackVisibleUpsells();
       this._applySubtotal(cart);
       if (!this._syncingGifts) {
         this._syncingGifts = true;
@@ -732,6 +746,162 @@
         trackEl.setAttribute('aria-valuenow', String(progress));
         trackEl.setAttribute('aria-valuetext', message || `${progress}%`);
       }
+
+      if (this.isOpen && tiers.length) {
+        this._unlockedRewards = this._unlockedRewards || new Set();
+        tiers.forEach((tier) => {
+          const threshold = Number(tier.thresholdCents || 0);
+          if (threshold <= 0 || total < threshold) return;
+          const id = String(tier.id || threshold);
+          if (this._unlockedRewards.has(id)) return;
+          this._unlockedRewards.add(id);
+          this._track('reward_unlock', {
+            rewardId: tier.id || null,
+            name: tier.name || '',
+          });
+        });
+      }
+    }
+
+    _mountCampaignUpsells(cart) {
+      const campaigns = Array.isArray(this.config.upsells) ? this.config.upsells : [];
+      const items = cart?.items || [];
+      const total = Number(cart?.total_price) || 0;
+      const inCart = new Set(items.map((item) => String(item.product_id)));
+      const offers = [];
+
+      campaigns.forEach((campaign) => {
+        const cfg = campaign.config || {};
+        const triggers = (cfg.triggerProductIds || [])
+          .map((id) => String(id).split('/').pop())
+          .filter(Boolean);
+        if (
+          triggers.length &&
+          ![...inCart].some((id) => triggers.includes(id))
+        ) {
+          return;
+        }
+        const minimum = Number(cfg.minCartValueCents) || 0;
+        if (minimum > 0 && total < minimum) return;
+        const max = Math.min(8, Math.max(1, Number(cfg.maxProducts) || 3));
+        const products = Array.isArray(campaign.products) ? campaign.products : [];
+        let added = 0;
+        products.forEach((product) => {
+          if (added >= max) return;
+          if (!product || !product.variantId) return;
+          if (inCart.has(String(product.id))) return;
+          if (offers.some((offer) => offer.variantId === String(product.variantId))) return;
+          offers.push({
+            campaignId: campaign.id || '',
+            id: String(product.id || ''),
+            variantId: String(product.variantId),
+            title: product.title || '',
+            handle: product.handle || '',
+            imageUrl: product.imageUrl || '',
+            priceCents: Number(product.priceCents) || 0,
+            available: product.available !== false,
+            buttonText: cfg.buttonText || 'Add',
+            heading: cfg.displayTitle || cfg.headline || 'You may also like',
+          });
+          added += 1;
+        });
+      });
+
+      const signature = offers.map((offer) => offer.variantId).join(',');
+      if (signature === this._upsellSignature) return;
+      this._upsellSignature = signature;
+      if (!offers.length) {
+        const existing = this.querySelector('[data-upcart-upsell]');
+        if (existing?.querySelector('[data-campaign-id]')) {
+          existing.innerHTML = '';
+          existing.hidden = true;
+        }
+        return;
+      }
+
+      let upsell = this.querySelector('[data-upcart-upsell]');
+      if (!upsell) {
+        upsell = document.createElement('div');
+        upsell.className = 'upcart-upsell';
+        upsell.setAttribute('data-upcart-upsell', '');
+        const anchor = this.itemsEl || this.footerEl;
+        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(upsell, anchor.nextSibling);
+        else this.appendChild(upsell);
+      }
+
+      const heading = offers[0].heading;
+      upsell.innerHTML = `
+        <h3 class="upcart-upsell__heading">${escapeHtml(heading)}</h3>
+        <div class="upcart-upsell__list" data-upcart-upsell-list>
+          ${offers
+            .map((offer) => {
+              const href = offer.handle ? `/products/${encodeURIComponent(offer.handle)}` : '#';
+              return `
+                <article
+                  class="upcart-upsell__card"
+                  data-upcart-upsell-card
+                  data-product-id="${escapeHtml(offer.id)}"
+                  data-variant-id="${escapeHtml(offer.variantId)}"
+                  data-campaign-id="${escapeHtml(offer.campaignId)}"
+                  data-price-cents="${offer.priceCents}"
+                >
+                  <a class="upcart-upsell__media" href="${escapeHtml(href)}" tabindex="-1" aria-hidden="true">
+                    ${
+                      offer.imageUrl
+                        ? `<img class="upcart-upsell__image" src="${escapeHtml(offer.imageUrl)}" alt="" width="80" height="80" loading="lazy">`
+                        : '<span class="upcart-upsell__image upcart-upsell__image--placeholder"></span>'
+                    }
+                  </a>
+                  <div class="upcart-upsell__body">
+                    <a class="upcart-upsell__title" href="${escapeHtml(href)}">${escapeHtml(offer.title)}</a>
+                    <p class="upcart-upsell__price">${formatMoney(offer.priceCents, this.config.moneyFormat)}</p>
+                    <button
+                      type="button"
+                      class="upcart-upsell__add"
+                      data-upcart-upsell-add
+                      data-variant-id="${escapeHtml(offer.variantId)}"
+                      data-product-id="${escapeHtml(offer.id)}"
+                      data-campaign-id="${escapeHtml(offer.campaignId)}"
+                      data-price-cents="${offer.priceCents}"
+                      ${offer.available ? '' : 'disabled'}
+                    >${escapeHtml(offer.available ? offer.buttonText : 'Sold out')}</button>
+                  </div>
+                </article>`;
+            })
+            .join('')}
+        </div>`;
+    }
+
+    _trackVisibleUpsells() {
+      if (!this.isOpen) return;
+      const upsell = this.querySelector('[data-upcart-upsell]');
+      if (!upsell || upsell.hidden) return;
+      this._seenImpressions = this._seenImpressions || new Set();
+      upsell.querySelectorAll('[data-upcart-upsell-card]:not([hidden])').forEach((card) => {
+        const key =
+          card.getAttribute('data-campaign-id') ||
+          card.getAttribute('data-variant-id') ||
+          '';
+        if (!key || this._seenImpressions.has(key)) return;
+        this._seenImpressions.add(key);
+        this._track('upsell_impression', {
+          campaignId: card.getAttribute('data-campaign-id') || undefined,
+          variantId: card.getAttribute('data-variant-id') || undefined,
+          productId: card.getAttribute('data-product-id') || undefined,
+        });
+      });
+    }
+
+    _trackCheckout() {
+      if (this._checkoutTracked) return;
+      const cents = Number(this.cart?.total_price) || 0;
+      if (cents <= 0) return;
+      this._checkoutTracked = true;
+      this._track(
+        'checkout',
+        { itemCount: this.cart?.item_count || 0 },
+        cents / 100
+      );
     }
 
     _filterUpsells(cart) {
@@ -829,17 +999,41 @@
       this.changeLine(input.getAttribute('data-key'), qty);
     }
 
-    async _onUpsellAdd(event) {
-      const button = event.currentTarget;
+    async _onUpsellAdd(button) {
       const variantId = Number(button.getAttribute('data-variant-id'));
       if (!variantId || button.disabled) return;
+      const card = button.closest('[data-upcart-upsell-card]');
+      const payload = {
+        campaignId:
+          button.getAttribute('data-campaign-id') ||
+          card?.getAttribute('data-campaign-id') ||
+          undefined,
+        variantId: String(variantId),
+        productId:
+          button.getAttribute('data-product-id') ||
+          card?.getAttribute('data-product-id') ||
+          undefined,
+      };
+      this._track('upsell_click', payload);
 
       const original = button.textContent;
       button.disabled = true;
       button.textContent = this.config.ui.addingLabel;
 
       try {
-        await this.addItems([{ id: variantId, quantity: 1 }], { open: true, force: true });
+        const result = await this.addItems([{ id: variantId, quantity: 1 }], {
+          open: true,
+          force: true,
+        });
+        const line = (result?.cart?.items || []).find(
+          (item) => String(item.variant_id) === String(variantId)
+        );
+        const cents =
+          Number(line?.final_line_price ?? line?.price) ||
+          Number(button.getAttribute('data-price-cents')) ||
+          Number(card?.getAttribute('data-price-cents')) ||
+          0;
+        this._track('upsell_add', payload, cents / 100);
         button.textContent = this.config.ui.addedLabel;
         setTimeout(() => {
           button.textContent = original;
@@ -2326,16 +2520,19 @@
       }
     }
 
-    _track(type, payload) {
+    _track(type, payload, revenue) {
       const shop =
         this.getAttribute('data-shop') || this.config.shop || window.Shopify?.shop;
       if (!shop) return;
+      const body = { type, payload };
+      if (typeof revenue === 'number' && Number.isFinite(revenue)) body.revenue = revenue;
       fetch(`/apps/upcart/analytics?shop=${encodeURIComponent(shop)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         credentials: 'same-origin',
         cache: 'no-store',
-        body: JSON.stringify({ type, payload }),
+        keepalive: true,
+        body: JSON.stringify(body),
       }).catch(() => {});
     }
   }

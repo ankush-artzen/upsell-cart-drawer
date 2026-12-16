@@ -1,4 +1,5 @@
 import prisma from "@/lib/db/prisma";
+import { isDashboardTestPayload, analyticsEventSource } from "@/lib/analytics/record-event";
 
 export async function getDashboardMetrics(
   shopId: string,
@@ -10,87 +11,51 @@ export async function getDashboardMetrics(
 
   const dateFilter = { gte: from, lte: to };
 
-  const [
-    upsellRevenue,
-    upsellConversions,
-    upsellImpressions,
-    upsellClicks,
-    cartOpens,
-    checkouts,
-    rewardUnlocks,
-    addonRevenue,
-    activeUpsells,
-    activeRewards,
-    activeGifts,
-    activeAddons,
-    recentEvents,
-    shop,
-    topCampaigns,
-    revenueEvents,
-  ] = await Promise.all([
-    prisma.analyticsEvent.aggregate({
-      where: { shopId, type: "upsell_add", createdAt: dateFilter },
-      _sum: { revenue: true },
-    }),
-    prisma.analyticsEvent.count({
-      where: { shopId, type: "upsell_add", createdAt: dateFilter },
-    }),
-    prisma.analyticsEvent.count({
-      where: { shopId, type: "upsell_impression", createdAt: dateFilter },
-    }),
-    prisma.analyticsEvent.count({
-      where: { shopId, type: "upsell_click", createdAt: dateFilter },
-    }),
-    prisma.analyticsEvent.count({
-      where: { shopId, type: "cart_open", createdAt: dateFilter },
-    }),
-    prisma.analyticsEvent.findMany({
-      where: { shopId, type: "checkout", createdAt: dateFilter },
-      select: { revenue: true, createdAt: true },
-    }),
-    prisma.analyticsEvent.count({
-      where: { shopId, type: "reward_unlock", createdAt: dateFilter },
-    }),
-    prisma.analyticsEvent.aggregate({
-      where: { shopId, type: "addon_add", createdAt: dateFilter },
-      _sum: { revenue: true },
-    }),
-    prisma.upsellCampaign.count({ where: { shopId, status: "active" } }),
-    prisma.rewardCampaign.count({ where: { shopId, status: "active" } }),
-    prisma.freeGiftCampaign.count({ where: { shopId, status: "active" } }),
-    prisma.productAddon.count({ where: { shopId, status: "active" } }),
-    prisma.analyticsEvent.findMany({
-      where: { shopId, createdAt: dateFilter },
-      orderBy: { createdAt: "desc" },
-      take: 10,
-    }),
-    prisma.shop.findUnique({
-      where: { id: shopId },
-      include: { billing: true, cartSettings: true },
-    }),
-    prisma.upsellCampaign.findMany({
-      where: { shopId },
-      orderBy: [{ revenue: "desc" }, { conversions: "desc" }],
-      take: 5,
-    }),
-    prisma.analyticsEvent.findMany({
-      where: {
-        shopId,
-        type: { in: ["upsell_add", "addon_add", "checkout"] },
-        createdAt: dateFilter,
-      },
-      select: { revenue: true, createdAt: true, type: true },
-      orderBy: { createdAt: "asc" },
-    }),
-  ]);
+  const [events, activeUpsells, activeRewards, activeGifts, activeAddons, shop, topCampaigns] =
+    await Promise.all([
+      prisma.analyticsEvent.findMany({
+        where: { shopId, createdAt: dateFilter },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.upsellCampaign.count({ where: { shopId, status: "active" } }),
+      prisma.rewardCampaign.count({ where: { shopId, status: "active" } }),
+      prisma.freeGiftCampaign.count({ where: { shopId, status: "active" } }),
+      prisma.productAddon.count({ where: { shopId, status: "active" } }),
+      prisma.shop.findUnique({
+        where: { id: shopId },
+        include: { billing: true, cartSettings: true },
+      }),
+      prisma.upsellCampaign.findMany({
+        where: { shopId },
+        orderBy: [{ revenue: "desc" }, { conversions: "desc" }],
+        take: 5,
+      }),
+    ]);
 
+  const liveEvents = events.filter(
+    (event) => !isDashboardTestPayload(event.payload),
+  );
+  const countType = (type: string) =>
+    liveEvents.filter((event) => event.type === type).length;
+  const sumRevenue = (type: string) =>
+    liveEvents.reduce(
+      (sum, event) =>
+        event.type === type ? sum + (event.revenue || 0) : sum,
+      0,
+    );
+
+  const upsellConversions = countType("upsell_add");
+  const upsellImpressions = countType("upsell_impression");
+  const upsellClicks = countType("upsell_click");
+  const cartOpens = countType("cart_open");
+  const checkouts = liveEvents.filter((event) => event.type === "checkout");
+  const rewardUnlocks = countType("reward_unlock");
   const checkoutTotal = checkouts.reduce(
     (sum, event) => sum + (event.revenue || 0),
     0,
   );
   const averageOrderValue =
     checkouts.length > 0 ? checkoutTotal / checkouts.length : 0;
-
   const conversionRate =
     upsellImpressions > 0 ? (upsellConversions / upsellImpressions) * 100 : 0;
 
@@ -105,22 +70,25 @@ export async function getDashboardMetrics(
         cartRecord.updatedAt.getTime() - cartRecord.createdAt.getTime() > 5000),
   );
 
-  // Build daily revenue series
+  const revenueEvents = liveEvents.filter((event) =>
+    event.type === "upsell_add" ||
+    event.type === "addon_add" ||
+    event.type === "checkout",
+  );
   const seriesMap = new Map<string, number>();
   for (const event of revenueEvents) {
     const day = event.createdAt.toISOString().slice(0, 10);
     seriesMap.set(day, (seriesMap.get(day) || 0) + (event.revenue || 0));
   }
-  const revenueSeries = Array.from(seriesMap.entries()).map(([date, revenue]) => ({
-    date,
-    revenue,
-  }));
+  const revenueSeries = Array.from(seriesMap.entries())
+    .map(([date, revenue]) => ({ date, revenue }))
+    .sort((a, b) => a.date.localeCompare(b.date));
 
   return {
     shopName: shop?.name || shop?.shopDomain || "your store",
     shopDomain: shop?.shopDomain || "",
     currencyCode: shop?.currencyCode || "USD",
-    totalUpsellRevenue: upsellRevenue._sum.revenue || 0,
+    totalUpsellRevenue: sumRevenue("upsell_add"),
     totalUpsellConversions: upsellConversions,
     upsellImpressions,
     upsellClicks,
@@ -128,7 +96,7 @@ export async function getDashboardMetrics(
     averageOrderValue,
     totalCartInteractions: cartOpens,
     rewardConversions: rewardUnlocks,
-    addonRevenue: addonRevenue._sum.revenue || 0,
+    addonRevenue: sumRevenue("addon_add"),
     activeUpsellCampaigns: activeUpsells,
     activeRewardCampaigns: activeRewards,
     activeGiftCampaigns: activeGifts,
@@ -146,11 +114,15 @@ export async function getDashboardMetrics(
       conversions: c.conversions,
       revenue: c.revenue,
     })),
-    recentActivity: recentEvents.map((event) => ({
+    sampleEventCount: events.filter((event) =>
+      isDashboardTestPayload(event.payload),
+    ).length,
+    recentActivity: events.slice(0, 10).map((event) => ({
       id: event.id,
       type: event.type,
       revenue: event.revenue,
       createdAt: event.createdAt.toISOString(),
+      source: analyticsEventSource(event.payload),
     })),
     checklist: {
       appEnabled: Boolean(shop?.appEnabled),

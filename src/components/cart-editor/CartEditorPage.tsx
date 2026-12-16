@@ -249,14 +249,14 @@ export default function CartEditorPage() {
   };
 
   if (loading) {
-    return <PageLoading title="Cart editor" cards={2} />;
+    return <PageLoading title="Carts" cards={2} />;
   }
 
   const showLivePreview = true;
 
   return (
     <Page
-      title="Cart editor"
+      title="Carts"
       subtitle={
         activeShop
           ? `Saved only for ${activeShop}.`

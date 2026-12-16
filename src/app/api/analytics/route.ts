@@ -1,7 +1,10 @@
 import { NextRequest } from "next/server";
 import { requireShopSession } from "@/lib/api/auth-helpers";
 import { getDashboardMetrics } from "@/lib/analytics/dashboard";
-import prisma from "@/lib/db/prisma";
+import {
+  clearDashboardTestEvents,
+  recordAnalyticsEvent,
+} from "@/lib/analytics/record-event";
 import { analyticsEventSchema } from "@/lib/validations/cart-settings";
 import { collapseShopDomain, normalizeShopDomain } from "@/lib/shopify/shop-record";
 
@@ -31,13 +34,10 @@ export async function POST(req: NextRequest) {
     const auth = await requireShopSession(req);
     if ("error" in auth && auth.error) return auth.error;
 
-    await prisma.analyticsEvent.create({
-      data: {
-        shopId: auth.shopRecord!.id,
-        type: parsed.data.type,
-        payload: parsed.data.payload as object | undefined,
-        revenue: parsed.data.revenue || 0,
-      },
+    await recordAnalyticsEvent(auth.shopRecord!.id, {
+      type: parsed.data.type,
+      payload: parsed.data.payload,
+      revenue: parsed.data.revenue,
     });
 
     return Response.json({ ok: true });
@@ -48,14 +48,18 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Shop not found" }, { status: 404 });
   }
 
-  await prisma.analyticsEvent.create({
-    data: {
-      shopId: shop.id,
-      type: parsed.data.type,
-      payload: parsed.data.payload as object | undefined,
-      revenue: parsed.data.revenue || 0,
-    },
+  await recordAnalyticsEvent(shop.id, {
+    type: parsed.data.type,
+    payload: parsed.data.payload,
+    revenue: parsed.data.revenue,
   });
 
   return Response.json({ ok: true });
+}
+
+export async function DELETE(req: NextRequest) {
+  const auth = await requireShopSession(req);
+  if ("error" in auth && auth.error) return auth.error;
+  const removed = await clearDashboardTestEvents(auth.shopRecord!.id);
+  return Response.json({ ok: true, removed });
 }

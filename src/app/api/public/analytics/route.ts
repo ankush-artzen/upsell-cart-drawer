@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
-import prisma from "@/lib/db/prisma";
 import { jsonNoStore } from "@/lib/api/http";
+import { recordAnalyticsEvent } from "@/lib/analytics/record-event";
 import { analyticsEventSchema } from "@/lib/validations/cart-settings";
 import {
   collapseShopDomain,
@@ -29,13 +29,10 @@ export async function POST(req: NextRequest) {
     return jsonNoStore({ error: "Shop not found" }, 404);
   }
 
-  await prisma.analyticsEvent.create({
-    data: {
-      shopId: shop.id,
-      type: parsed.data.type,
-      payload: parsed.data.payload as object | undefined,
-      revenue: parsed.data.revenue || 0,
-    },
+  await recordAnalyticsEvent(shop.id, {
+    type: parsed.data.type,
+    payload: parsed.data.payload,
+    revenue: parsed.data.revenue,
   });
 
   return jsonNoStore({ ok: true });

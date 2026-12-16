@@ -6,6 +6,7 @@ import {
   normalizeShopDomain,
   shopDomainFromSearchParams,
 } from "@/lib/shopify/shop-record";
+import { withUpsellProducts } from "@/lib/shopify/upsell-products";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -35,14 +36,17 @@ export async function GET(req: NextRequest) {
     return true;
   };
 
-  const upsells = record.upsellCampaigns
-    .filter((c) => inSchedule(c.startsAt, c.endsAt))
-    .map((campaign) => ({
-      id: campaign.id,
-      name: campaign.name,
-      type: campaign.type,
-      config: campaign.config,
-    }));
+  const upsells = await withUpsellProducts(
+    record.shopDomain,
+    record.upsellCampaigns
+      .filter((c) => inSchedule(c.startsAt, c.endsAt))
+      .map((campaign) => ({
+        id: campaign.id,
+        name: campaign.name,
+        type: campaign.type,
+        config: campaign.config,
+      })),
+  );
 
   const rewards = record.rewardCampaigns
     .map((campaign) => ({

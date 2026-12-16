@@ -31,6 +31,7 @@
             data-upcart-upsell-card
             data-product-id="{{ upsell_product.id }}"
             data-variant-id="{{ variant.id }}"
+            data-price-cents="{{ variant.price }}"
             data-available="{{ variant.available }}"
           >
             <a
@@ -69,6 +70,8 @@
                 class="upcart-upsell__add"
                 data-upcart-upsell-add
                 data-variant-id="{{ variant.id }}"
+                data-product-id="{{ upsell_product.id }}"
+                data-price-cents="{{ variant.price }}"
                 {% unless variant.available %}disabled{% endunless %}
               >
                 {%- if variant.available -%}
